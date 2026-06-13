@@ -55,6 +55,32 @@ Aurora runs **unlocked** until you set a password:
 npm run set-password     # writes AUTH_SECRET to .env.local; restart to lock
 ```
 
+## Install it as an app (PWA)
+
+Aurora is a Progressive Web App — add it to a phone or desktop home screen and it
+launches **standalone** (no browser chrome), with its own icon, theme-coloured
+status bar, and an offline screen.
+
+- **Desktop (Chrome/Edge):** open the app → the install icon in the address bar → **Install**.
+- **iPhone / iPad (Safari):** Share → **Add to Home Screen** (Aurora shows a one-time hint).
+- **Android (Chrome):** menu → **Install app**.
+
+Two things have to be true for the browser to offer install:
+
+1. **A production build.** The service worker only registers in production
+   (`npm run build` then `npm start`) so it never fights dev HMR or caches stale chunks.
+2. **A secure context.** `localhost` qualifies, but a phone reaching Aurora over your
+   LAN needs **HTTPS**. Easiest paths: a TLS reverse proxy (Caddy/Nginx), `tailscale serve`
+   (gives you HTTPS for free), or a tunnel (`cloudflared` / `ngrok`). For a quick LAN
+   test you can also run `npm run dev -- --experimental-https`.
+
+The service worker caches the app shell and static assets, but **never `/api/*`** — every
+data request hits the network, so an installed Aurora can't show a stale balance. If it
+can't reach the server it shows the offline screen instead.
+
+The icon set is generated from one vector source — regenerate it with `npm run icons`
+(writes `public/icons/*` and `src/app/icon.svg`).
+
 ## Stack
 
 Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 + shadcn/ui · TanStack Query · Drizzle ORM + better-sqlite3 · Recharts (+ custom SVG glow) · d3-sankey · Motion. Money is stored as **integer cents**; all formatting goes through `formatCurrency`.
@@ -66,5 +92,6 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 + shadcn/ui · 
 - `npm run seed` — regenerate demo data
 - `npm run snapshot` — recompute net-worth snapshots + derived state
 - `npm run set-password` — set/lock the app password
+- `npm run icons` — regenerate the PWA icon set from the vector source
 
 Your data lives in `data/db.sqlite` (gitignored). Nothing leaves the device.

@@ -9,7 +9,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <AppSidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader />
-        <main className="mx-auto w-full max-w-[1520px] flex-1 px-4 py-6 md:px-6 lg:px-8">
+        <main
+          className="mx-auto w-full max-w-[1520px] flex-1 px-4 py-6 md:px-6 lg:px-8"
+          style={{ paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
+        >
           {children}
         </main>
       </div>

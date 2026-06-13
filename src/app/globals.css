@@ -147,6 +147,9 @@
     @apply bg-background text-foreground;
     font-feature-settings: "cv01", "cv03", "ss01";
     -webkit-font-smoothing: antialiased;
+    /* Keep content clear of the notch when launched standalone with
+       viewport-fit=cover. Zero on desktop / non-notched devices. */
+    padding-top: env(safe-area-inset-top);
   }
   .font-mono {
     font-variant-numeric: tabular-nums;

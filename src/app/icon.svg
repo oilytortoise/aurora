@@ -1,0 +1,34 @@
+<svg width="512" height="512" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="26%" r="92%">
+      <stop offset="0%" stop-color="#17172f"/>
+      <stop offset="55%" stop-color="#0b0b18"/>
+      <stop offset="100%" stop-color="#06060d"/>
+    </radialGradient>
+    <linearGradient id="wave" x1="64" y1="356" x2="448" y2="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22d3ee"/>
+      <stop offset="52%" stop-color="#a78bfa"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+    <linearGradient id="area" x1="0" y1="150" x2="0" y2="412" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#a78bfa" stop-opacity="0.42"/>
+      <stop offset="100%" stop-color="#a78bfa" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="8"/>
+    </filter>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <g transform="translate(256 256) scale(1) translate(-256 -256)">
+    <g filter="url(#glow)" opacity="0.4" stroke="url(#wave)" stroke-width="5" stroke-linecap="round">
+      <line x1="140" y1="300" x2="140" y2="140"/>
+      <line x1="270" y1="252" x2="270" y2="110"/>
+      <line x1="400" y1="184" x2="400" y2="128"/>
+    </g>
+    <path d="M64 356 Q 150 296 212 320 T 332 236 Q 392 196 448 150 L448 412 L64 412 Z" fill="url(#area)"/>
+    <path d="M64 356 Q 150 296 212 320 T 332 236 Q 392 196 448 150" fill="none" stroke="url(#wave)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round" filter="url(#glow)" opacity="0.85"/>
+    <path d="M64 356 Q 150 296 212 320 T 332 236 Q 392 196 448 150" fill="none" stroke="url(#wave)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="448" cy="150" r="14" fill="#fbcfe8" filter="url(#glow)"/>
+    <circle cx="448" cy="150" r="8" fill="#ffffff"/>
+  </g>
+</svg>
