@@ -244,6 +244,13 @@ export interface InvestmentsDTO {
   available: boolean;
   asOf: string | null;
   source: string;
+  // Reporting currency the snapshot values are expressed in (stock-tracker now
+  // FX-normalizes holdings into a base currency). null = legacy pre-FX rows.
+  baseCurrency: string | null;
+  // True when those values are in Aurora's NZD base (null/legacy or "NZD"), so
+  // they can be merged into NZD net worth. False = a foreign reporting currency
+  // Aurora can't convert — shown on the Investments page but kept out of net worth.
+  inBaseCurrency: boolean;
   totalValue: number; // cents
   totalCost: number;
   totalGain: number;

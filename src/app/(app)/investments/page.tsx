@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowDownRight, ArrowUpRight, TrendingUp, TrendingDown, Wallet, Layers, LineChart } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight, TrendingUp, TrendingDown, Wallet, Layers, LineChart, Info, TriangleAlert } from "lucide-react";
 import { useInvestments } from "@/hooks/use-aurora";
 import type { HoldingDTO } from "@/lib/finance/dto";
 import { PageLoader } from "@/components/holo/loading";
@@ -14,6 +14,30 @@ const PALETTE = [
   "#22d3ee", "#a78bfa", "#34d399", "#ec4899", "#fbbf24", "#60a5fa",
   "#f472b6", "#2dd4bf", "#c084fc", "#f59e0b", "#4ade80", "#fb7185",
 ];
+
+type MoneyOpts = { whole?: boolean; signed?: boolean; absolute?: boolean };
+type MoneyFmt = (cents: number, opts?: MoneyOpts) => string;
+
+/**
+ * stock-tracker FX-normalizes holdings into a reporting currency. When that's
+ * NZD (or legacy/unset) we use Aurora's NZD formatter; for any other reporting
+ * currency we format in that currency so the figures read correctly.
+ */
+function makeMoney(currency: string | null): MoneyFmt {
+  if (!currency || currency === "NZD") return formatCurrency;
+  const whole = new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 0 });
+  const exact = new Intl.NumberFormat("en-US", { style: "currency", currency, maximumFractionDigits: 2 });
+  return (cents, opts = {}) => {
+    let value = cents / 100;
+    if (opts.absolute) value = Math.abs(value);
+    const formatted = (opts.whole ? whole : exact).format(Math.abs(value));
+    if (opts.signed) {
+      const sign = value > 0 ? "+" : value < 0 ? "−" : "";
+      return `${sign}${formatted}`;
+    }
+    return value < 0 ? `−${formatted}` : formatted;
+  };
+}
 
 export default function InvestmentsPage() {
   const { data, isLoading } = useInvestments();
@@ -47,9 +71,12 @@ export default function InvestmentsPage() {
   const dayPositive = data.dayChange >= 0;
   const colored = data.holdings.map((h, i) => ({ ...h, color: PALETTE[i % PALETTE.length] }));
   const maxVal = Math.max(1, ...data.holdings.map((h) => h.value));
+  const money = makeMoney(data.baseCurrency);
 
   return (
     <div className="space-y-5">
+      <CurrencyNotice baseCurrency={data.baseCurrency} inBaseCurrency={data.inBaseCurrency} />
+
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         <GlassCard className="relative overflow-hidden p-4">
@@ -61,9 +88,9 @@ export default function InvestmentsPage() {
             </span>
           </div>
           <NeonStat tone="emerald" className="mt-3 block text-2xl">
-            {formatCurrency(data.totalValue, { whole: true })}
+            {money(data.totalValue, { whole: true })}
           </NeonStat>
-          <div className="mt-2 text-xs text-muted-foreground">cost {formatCurrency(data.totalCost, { whole: true })}</div>
+          <div className="mt-2 text-xs text-muted-foreground">cost {money(data.totalCost, { whole: true })}</div>
         </GlassCard>
 
         <GlassCard className="p-4">
@@ -74,7 +101,7 @@ export default function InvestmentsPage() {
             </span>
           </div>
           <span className={cn("mt-3 block font-mono text-2xl font-medium", gainPositive ? "text-aurora-emerald" : "text-aurora-red")}>
-            {formatCurrency(data.totalGain, { signed: true, whole: true })}
+            {money(data.totalGain, { signed: true, whole: true })}
           </span>
           <div className={cn("mt-2 text-xs", gainPositive ? "text-aurora-emerald" : "text-aurora-red")}>
             {formatPercent(data.totalGainPct, 1)} all time
@@ -89,7 +116,7 @@ export default function InvestmentsPage() {
             </span>
           </div>
           <span className={cn("mt-3 block font-mono text-2xl font-medium", dayPositive ? "text-aurora-emerald" : "text-aurora-red")}>
-            {formatCurrency(data.dayChange, { signed: true, whole: true })}
+            {money(data.dayChange, { signed: true, whole: true })}
           </span>
           <div className="mt-2 text-xs text-muted-foreground">{formatPercent(data.dayChangePct, 2)}</div>
         </GlassCard>
@@ -130,7 +157,7 @@ export default function InvestmentsPage() {
           <CardHeading title="Allocation" subtitle="By holding" />
           <CategoryDonut
             data={colored.map((h) => ({ name: h.ticker, color: h.color, amount: h.value }))}
-            centerValue={formatCurrency(data.totalValue, { whole: true })}
+            centerValue={money(data.totalValue, { whole: true })}
             centerLabel="invested"
             height={230}
           />
@@ -140,8 +167,8 @@ export default function InvestmentsPage() {
       {/* movers */}
       {data.bestMover && data.worstMover && (
         <div className="grid gap-4 sm:grid-cols-2">
-          <MoverCard label="Top performer" h={data.bestMover} />
-          <MoverCard label="Biggest drag" h={data.worstMover} />
+          <MoverCard label="Top performer" h={data.bestMover} money={money} />
+          <MoverCard label="Biggest drag" h={data.worstMover} money={money} />
         </div>
       )}
 
@@ -161,9 +188,9 @@ export default function InvestmentsPage() {
                   </div>
                 </div>
                 <span className="w-12 shrink-0 text-right font-mono text-xs text-muted-foreground">{h.weight.toFixed(0)}%</span>
-                <span className="w-24 shrink-0 text-right font-mono text-sm text-foreground">{formatCurrency(h.value, { whole: true })}</span>
+                <span className="w-24 shrink-0 text-right font-mono text-sm text-foreground">{money(h.value, { whole: true })}</span>
                 <span className={cn("w-28 shrink-0 text-right font-mono text-xs", pos ? "text-aurora-emerald" : "text-aurora-red")}>
-                  {formatCurrency(h.gain, { signed: true, whole: true })} ({formatPercent(h.gainPct, 0)})
+                  {money(h.gain, { signed: true, whole: true })} ({formatPercent(h.gainPct, 0)})
                 </span>
               </div>
             );
@@ -174,7 +201,7 @@ export default function InvestmentsPage() {
   );
 }
 
-function MoverCard({ label, h }: { label: string; h: HoldingDTO }) {
+function MoverCard({ label, h, money }: { label: string; h: HoldingDTO; money: MoneyFmt }) {
   const pos = h.gain >= 0;
   return (
     <GlassCard className="relative overflow-hidden p-4">
@@ -190,11 +217,58 @@ function MoverCard({ label, h }: { label: string; h: HoldingDTO }) {
         </span>
       </div>
       <div className="mt-1 flex items-center justify-between text-xs text-muted-foreground">
-        <span>{formatCurrency(h.value, { whole: true })}</span>
+        <span>{money(h.value, { whole: true })}</span>
         <span className={pos ? "text-aurora-emerald" : "text-aurora-red"}>
-          {formatCurrency(h.gain, { signed: true, whole: true })}
+          {money(h.gain, { signed: true, whole: true })}
         </span>
       </div>
     </GlassCard>
+  );
+}
+
+/**
+ * Explains which reporting currency the portfolio is in:
+ * - foreign (≠ NZD): a warning — figures are shown but excluded from NZD net worth;
+ * - legacy (null): a hint to re-snapshot so holdings get FX-converted to NZD;
+ * - NZD: a quiet confirmation that native currencies were converted at snapshot rates.
+ */
+function CurrencyNotice({
+  baseCurrency,
+  inBaseCurrency,
+}: {
+  baseCurrency: string | null;
+  inBaseCurrency: boolean;
+}) {
+  if (!inBaseCurrency && baseCurrency) {
+    return (
+      <GlassCard className="flex items-start gap-3 border-aurora-amber/30 p-4">
+        <span className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-aurora-amber/10 text-aurora-amber">
+          <TriangleAlert className="size-4" />
+        </span>
+        <div className="text-sm">
+          <p className="font-medium text-foreground">Reported in {baseCurrency}, not NZD</p>
+          <p className="mt-0.5 text-muted-foreground">
+            stock-tracker is rolling your portfolio up in {baseCurrency}. Aurora shows it here in{" "}
+            {baseCurrency} but keeps it out of your NZD net worth, since it can&apos;t convert it. Set
+            stock-tracker&apos;s base currency to NZD to fold it back in.
+          </p>
+        </div>
+      </GlassCard>
+    );
+  }
+
+  const legacy = baseCurrency == null;
+  return (
+    <div className="flex items-center gap-2 px-1 text-xs text-muted-foreground">
+      <Info className="size-3.5 shrink-0 text-aurora-cyan/70" />
+      {legacy ? (
+        <span>
+          Showing pre-currency values from stock-tracker — re-run a snapshot there to convert holdings
+          into NZD at current FX rates.
+        </span>
+      ) : (
+        <span>Holdings converted to NZD from their native currencies at snapshot-time FX rates.</span>
+      )}
+    </div>
   );
 }

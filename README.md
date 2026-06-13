@@ -36,6 +36,8 @@ ANZ NZ has no personal API, so CSV is the path today. The `SourceAdapter` seam (
 
 **Investments:** Sharesies has no public API either, so Aurora reads your portfolio from the sibling `stock-tracker` app's database (`src/lib/investments/source.ts`, read-only). It auto-detects `../stock-tracker/data/db.sqlite`; override with `STOCK_TRACKER_DB`. Run `npm run snapshot` in stock-tracker to keep it fresh. The portfolio value rolls into Aurora's net worth.
 
+stock-tracker now converts your holdings (USD, AUD, …) into a single **reporting currency** at snapshot time. When that's **NZD** (its default), the portfolio rolls straight into your NZD net worth. If you set stock-tracker's reporting currency to something else, Aurora shows the portfolio on the Investments page in that currency and leaves it out of net worth (it doesn't do its own FX). After upgrading stock-tracker, **re-run a snapshot there** so older pre-conversion rows get restated in NZD.
+
 ## Quick start
 
 > **Requirements:** Node 20+ and a C toolchain (`better-sqlite3` builds a native module on install — on macOS that means Xcode Command Line Tools). The `data/` database is **not** committed, so a fresh clone recreates it with the steps below.

@@ -49,10 +49,28 @@ function conn(): Database.Database | null {
 
 const c = (dollars: number) => Math.round(dollars * 100);
 
+// Aurora reports everything in NZD. stock-tracker now FX-normalizes each
+// snapshot into a base currency (default NZD) and stamps it on the row; a
+// portfolio reported in any other currency can't be folded into NZD net worth.
+const AURORA_BASE = "NZD";
+
+/** True if `table` has `column` — lets us read stock-tracker DBs that predate
+ *  the base_currency column without the whole query throwing. */
+function hasColumn(db: Database.Database, table: string, column: string): boolean {
+  try {
+    const cols = db.prepare(`PRAGMA table_info(${table})`).all() as { name: string }[];
+    return cols.some((col) => col.name === column);
+  } catch {
+    return false;
+  }
+}
+
 const EMPTY: InvestmentsDTO = {
   available: false,
   asOf: null,
   source: dbPath(),
+  baseCurrency: null,
+  inBaseCurrency: true,
   totalValue: 0,
   totalCost: 0,
   totalGain: 0,
@@ -70,6 +88,7 @@ interface SnapRow {
   snapshot_date: string;
   total_value: number;
   total_cost: number;
+  base_currency?: string | null;
 }
 interface HoldingRow {
   ticker: string;
@@ -81,12 +100,21 @@ export function loadInvestments(): InvestmentsDTO {
   const db = conn();
   if (!db) return { ...EMPTY };
   try {
+    // base_currency is absent on stock-tracker DBs predating multi-currency.
+    const hasCurrency = hasColumn(db, "portfolio_snapshots", "base_currency");
+    const ccol = hasCurrency ? ", base_currency" : "";
+
     const latest = db
       .prepare(
-        "select snapshot_date, total_value, total_cost from portfolio_snapshots order by snapshot_date desc limit 1",
+        `select snapshot_date, total_value, total_cost${ccol} from portfolio_snapshots order by snapshot_date desc limit 1`,
       )
       .get() as SnapRow | undefined;
     if (!latest) return { ...EMPTY };
+
+    // The reporting currency the latest snapshot is expressed in (null = legacy
+    // pre-FX row). Aurora can only fold it into NZD net worth when it's NZD.
+    const baseCurrency = latest.base_currency ?? null;
+    const inBaseCurrency = baseCurrency == null || baseCurrency === AURORA_BASE;
 
     const prev = db
       .prepare(
@@ -107,11 +135,16 @@ export function loadInvestments(): InvestmentsDTO {
           .all(holdingDate) as HoldingRow[])
       : [];
 
-    const historyRows = db
-      .prepare(
-        "select snapshot_date, total_value, total_cost from portfolio_snapshots order by snapshot_date",
-      )
-      .all() as SnapRow[];
+    // Keep only rows that are null (legacy) or already in Aurora's NZD base, so
+    // the net-worth line never jumps between reporting currencies — mirrors
+    // stock-tracker's own history route.
+    const historyRows = (
+      db
+        .prepare(
+          `select snapshot_date, total_value, total_cost${ccol} from portfolio_snapshots order by snapshot_date`,
+        )
+        .all() as SnapRow[]
+    ).filter((r) => r.base_currency == null || r.base_currency === AURORA_BASE);
 
     const totalValue = c(latest.total_value);
     const totalCost = c(latest.total_cost);
@@ -137,6 +170,8 @@ export function loadInvestments(): InvestmentsDTO {
       available: true,
       asOf: latest.snapshot_date,
       source: dbPath(),
+      baseCurrency,
+      inBaseCurrency,
       totalValue,
       totalCost,
       totalGain,

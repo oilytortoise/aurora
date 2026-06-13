@@ -177,7 +177,10 @@ export async function getDashboard(): Promise<DashboardDTO> {
 
   const history = completeHistory(txns);
   const inv = loadInvestments();
-  const investValue = inv.available ? inv.totalValue : 0;
+  // Only fold the portfolio into NZD net worth when it's reported in NZD;
+  // a foreign-currency snapshot is shown on /investments but not summed here.
+  const invInNw = inv.available && inv.inBaseCurrency;
+  const investValue = invInNw ? inv.totalValue : 0;
   const nwTotal = nw + investValue; // net worth incl. investment portfolio
   const forecast = buildForecast(nwTotal, history, 12);
 
@@ -205,7 +208,7 @@ export async function getDashboard(): Promise<DashboardDTO> {
     .orderBy(asc(balanceSnapshots.snapshotDate));
   const netWorthSeries = snaps.map((s) => ({
     date: s.snapshotDate,
-    balance: s.balance + (inv.available ? investmentValueAt(inv.history, s.snapshotDate) : 0),
+    balance: s.balance + (invInNw ? investmentValueAt(inv.history, s.snapshotDate) : 0),
   }));
   const prior =
     netWorthSeries.length >= 2 ? netWorthSeries[netWorthSeries.length - 2].balance : nwTotal;
@@ -507,13 +510,16 @@ export async function getNetWorth(): Promise<NetWorthDTO> {
   }
 
   const inv = loadInvestments();
+  // Foreign-currency portfolios are excluded from the NZD net-worth roll-up
+  // (see getDashboard) — they surface on /investments in their own currency.
+  const invInNw = inv.available && inv.inBaseCurrency;
   const composition = accs.map((a) => ({
     name: a.name,
     value: a.currentBalance,
     color: a.color ?? "#a78bfa",
     type: a.type,
   }));
-  if (inv.available) {
+  if (invInNw) {
     composition.push({
       name: "Investments",
       value: inv.totalValue,
@@ -522,13 +528,13 @@ export async function getNetWorth(): Promise<NetWorthDTO> {
     });
   }
 
-  const mergedSeries = inv.available
+  const mergedSeries = invInNw
     ? series.map((p) => ({
         date: p.date,
         balance: p.balance + investmentValueAt(inv.history, p.date),
       }))
     : series;
-  const current = netWorth(accs) + (inv.available ? inv.totalValue : 0);
+  const current = netWorth(accs) + (invInNw ? inv.totalValue : 0);
   const first = mergedSeries[0]?.balance ?? current;
   return {
     series: mergedSeries,
