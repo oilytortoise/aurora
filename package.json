@@ -9,6 +9,7 @@
     "lint": "eslint",
     "db:push": "drizzle-kit push",
     "seed": "tsx scripts/seed.ts",
+    "seed:categories": "tsx scripts/seed-categories.ts",
     "snapshot": "tsx scripts/snapshot.ts",
     "set-password": "tsx scripts/set-password.ts",
     "icons": "tsx scripts/generate-icons.ts"

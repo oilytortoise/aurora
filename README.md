@@ -49,6 +49,19 @@ npm run seed             # ~2 years of realistic NZ demo data
 npm run dev              # http://localhost:3000
 ```
 
+**Setting it up with your own data instead of the demo?** Skip `npm run seed` (it
+wipes the DB to build demo data) and seed just the category set + rules:
+
+```bash
+npm install
+npx drizzle-kit push       # create the local SQLite schema
+npm run seed:categories    # categories + auto-categorization rules (no demo data)
+npm run dev                # then import your CSVs via the Import button
+```
+
+`npm run seed:categories` is also the fix if your **categories list is empty** — it's
+idempotent and will categorize transactions you've already imported.
+
 To add a Dosh (or other) account: **Accounts → Add account**, set the **Statement format** so imports pre-select the right CSV parser.
 
 Aurora runs **unlocked** until you set a password:
@@ -91,7 +104,8 @@ Next.js 16 (App Router) · React 19 · TypeScript · Tailwind v4 + shadcn/ui · 
 
 - `npm run dev` / `build` / `start`
 - `npm run db:push` — push schema changes to SQLite
-- `npm run seed` — regenerate demo data
+- `npm run seed` — regenerate demo data (⚠️ wipes the DB and rebuilds ~2yr of demo data)
+- `npm run seed:categories` — seed **only** the categories + auto-categorization rules (safe on a real DB; also categorizes already-imported transactions). Use this on a fresh install where you'll import your own data.
 - `npm run snapshot` — recompute net-worth snapshots + derived state
 - `npm run set-password` — set/lock the app password
 - `npm run icons` — regenerate the PWA icon set from the vector source

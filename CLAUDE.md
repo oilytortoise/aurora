@@ -10,6 +10,7 @@ npm run dev            # http://localhost:3000
 npm run build          # production build
 npx drizzle-kit push   # apply schema changes (no migration files)
 npm run seed           # regenerate ~2yr NZ demo data (wipes + rebuilds)
+npm run seed:categories # seed ONLY categories + rules (no wipe, no demo data); re-categorizes uncategorized txns. Use on real-data installs / when the category list is empty.
 npm run snapshot       # recompute derived state (transfers/recurring/anomaly/snapshots)
 npm run set-password   # lock the app (writes AUTH_SECRET to .env.local)
 ```
