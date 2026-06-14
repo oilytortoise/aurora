@@ -20,7 +20,7 @@ A holographic, dark-mode personal finance app for **tracking, monitoring, and fo
 - **Recurring detection** — clusters by merchant + amount, classifies cadence from inter-arrival gaps.
 - **Anomaly detection** — flags transactions that are unusually large for their category/merchant.
 - **Forecasting** — rolling 12-month cash-flow projection, runway, savings-goal ETA, 3-scenario planning.
-- **Transfer matching** — pairs internal account-to-account moves so spending/net-worth aren't double-counted.
+- **Transfer matching** — pairs internal account-to-account moves so spending/net-worth aren't double-counted. Anything you put in the **Transfers** category is excluded from income/expense totals too, even if it wasn't auto-paired.
 
 ## Getting your data in
 

@@ -39,5 +39,6 @@ Installable / standalone. `app/manifest.ts` → `/manifest.webmanifest`; install
 ## Conventions
 - TanStack mutations invalidate connected query keys (see `use-aurora.ts`).
 - Re-categorizing a txn with `applyToMerchant` upserts a user `merchant_exact` rule (learning).
+- Transfers are excluded from income/expense/spending. A txn counts as a transfer if the matcher paired it (`isTransfer`) **or** it's in the `transfers` category — `loadCore()` folds the category into the in-memory `isTransfer` flag so every aggregation skips it without per-site changes (the SQL-based transactions list applies the same OR explicitly). Moving a txn in/out of `transfers` invalidates `cashflow` too.
 - Auth: open until `AUTH_SECRET` is set; `src/proxy.ts` gates everything when locked.
 - Holographic UI primitives in `src/components/holo/`; charts in `src/components/charts/` (Recharts v3 + custom SVG `feGaussianBlur` glow). Dark-only theme tokens in `src/app/globals.css`.

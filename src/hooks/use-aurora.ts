@@ -200,6 +200,8 @@ export function useRecategorize() {
       qc.invalidateQueries({ queryKey: ["dashboard"] });
       qc.invalidateQueries({ queryKey: ["spending"] });
       qc.invalidateQueries({ queryKey: ["budgets"] });
+      // moving a txn in/out of the Transfers category changes cashflow totals
+      qc.invalidateQueries({ queryKey: ["cashflow"] });
     },
   });
 }

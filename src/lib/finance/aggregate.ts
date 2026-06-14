@@ -42,6 +42,10 @@ import type {
 } from "./dto";
 
 const LIQUID_TYPES = new Set(["checking", "savings", "cash"]);
+// Transactions in this category are moves between the user's own accounts, so
+// they're treated as transfers (excluded from income/expense/spending) even
+// when the auto-matcher didn't pair them.
+const TRANSFERS_SLUG = "transfers";
 
 function todayISO() {
   return new Date().toISOString().slice(0, 10);
@@ -61,7 +65,16 @@ async function loadCore() {
   ]);
   const catById = new Map<number, Category>(cats.map((c) => [c.id, c]));
   const accById = new Map<number, Account>(accs.map((a) => [a.id, a]));
-  return { accs, cats, txns, catById, accById };
+  // Fold the "Transfers" category into the isTransfer flag (in-memory only) so
+  // every downstream aggregation that already skips transfers excludes these
+  // own-account moves too — no per-call-site change needed.
+  const transferCatId = cats.find((c) => c.slug === TRANSFERS_SLUG)?.id ?? null;
+  if (transferCatId != null) {
+    for (const t of txns) {
+      if (t.categoryId === transferCatId) t.isTransfer = true;
+    }
+  }
+  return { accs, cats, txns, catById, accById, transferCatId };
 }
 
 function netWorth(accs: Account[]): number {
@@ -599,6 +612,14 @@ export interface TxnFilters {
 export async function getTransactions(f: TxnFilters): Promise<TransactionPageDTO> {
   const page = Math.max(1, f.page ?? 1);
   const pageSize = Math.min(200, f.pageSize ?? 50);
+  const transferCatId =
+    (
+      await db
+        .select({ id: categoriesT.id })
+        .from(categoriesT)
+        .where(eq(categoriesT.slug, TRANSFERS_SLUG))
+        .limit(1)
+    )[0]?.id ?? null;
   const conds = [];
   if (f.accountId) conds.push(eq(txnsT.accountId, f.accountId));
   if (f.categoryId) conds.push(eq(txnsT.categoryId, f.categoryId));
@@ -610,7 +631,12 @@ export async function getTransactions(f: TxnFilters): Promise<TransactionPageDTO
   }
   if (f.type === "income") conds.push(gte(txnsT.amount, 1));
   if (f.type === "expense") conds.push(lte(txnsT.amount, -1));
-  if (f.type === "transfer") conds.push(eq(txnsT.isTransfer, true));
+  if (f.type === "transfer")
+    conds.push(
+      transferCatId != null
+        ? or(eq(txnsT.isTransfer, true), eq(txnsT.categoryId, transferCatId))
+        : eq(txnsT.isTransfer, true),
+    );
   if (f.flag === "recurring") conds.push(eq(txnsT.isRecurring, true));
   if (f.flag === "anomaly") conds.push(eq(txnsT.isAnomaly, true));
   const where = conds.length ? and(...conds) : undefined;
@@ -653,7 +679,7 @@ export async function getTransactions(f: TxnFilters): Promise<TransactionPageDTO
       categoryColor: c?.color ?? null,
       categoryIcon: c?.icon ?? null,
       isRecurring: t.isRecurring,
-      isTransfer: t.isTransfer,
+      isTransfer: t.isTransfer || (transferCatId != null && t.categoryId === transferCatId),
       isAnomaly: t.isAnomaly,
     };
   });
